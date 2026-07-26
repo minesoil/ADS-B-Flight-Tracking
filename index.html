@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADS-B Radar — Live Station Scope</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ===== Radar 3D canvas mount ===== -->
+<div id="scope-mount"></div>
+<div class="vignette"></div>
+<div class="scanlines"></div>
+
+<!-- ===== Top bar ===== -->
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="brand-mark">ADS·B</span>
+    <span class="brand-sep">/</span>
+    <span class="station-id" id="station-id">STATION UNSET</span>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" id="btn-recenter" title="Recenter view" aria-label="Recenter view">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-config" title="Configure" aria-label="Configure">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.5-2.3.9a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.5 2.4a7.6 7.6 0 0 0-2.6 1.5l-2.3-.9-2 3.5 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.5 2.3-.9a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.5-2.4a7.6 7.6 0 0 0 2.6-1.5l2.3.9 2-3.5-2-1.4Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ===== Status footer ===== -->
+<footer class="statusbar">
+  <div class="status-item">
+    <span class="status-dot" id="conn-dot"></span>
+    <span id="conn-label">NO SIGNAL</span>
+  </div>
+  <div class="status-sep">·</div>
+  <div class="status-item"><span class="status-key">TRACKS</span><span class="status-val" id="stat-tracks">0</span></div>
+  <div class="status-sep">·</div>
+  <div class="status-item"><span class="status-key">MSG/S</span><span class="status-val" id="stat-mps">0</span></div>
+  <div class="status-sep">·</div>
+  <div class="status-item"><span class="status-key">RANGE</span><span class="status-val" id="stat-range">— nm</span></div>
+  <div class="status-sep">·</div>
+  <div class="status-item"><span class="status-key">UPTIME</span><span class="status-val" id="stat-uptime">00:00:00</span></div>
+</footer>
+
+<!-- ===== Panel: Aircraft list ===== -->
+<section class="panel" id="panel-list" data-panel>
+  <div class="panel-head" data-drag-handle>
+    <span class="panel-bolt"></span>
+    <h2>AIRCRAFT <span class="panel-count" id="list-count">0</span></h2>
+    <button class="panel-collapse" data-collapse aria-label="Collapse panel">–</button>
+    <span class="panel-bolt"></span>
+  </div>
+  <div class="panel-body panel-body--list">
+    <div class="list-head-row">
+      <span>FLIGHT</span><span>ALT</span><span>GS</span><span>DIST</span>
+    </div>
+    <div id="aircraft-list" class="aircraft-list"></div>
+  </div>
+</section>
+
+<!-- ===== Panel: Target details ===== -->
+<section class="panel" id="panel-target" data-panel>
+  <div class="panel-head" data-drag-handle>
+    <span class="panel-bolt"></span>
+    <h2>TARGET</h2>
+    <button class="panel-collapse" data-collapse aria-label="Collapse panel">–</button>
+    <span class="panel-bolt"></span>
+  </div>
+  <div class="panel-body">
+    <div id="target-empty" class="target-empty">SELECT A TRACK TO INSPECT</div>
+    <div id="target-detail" class="target-detail" hidden>
+      <div class="target-callsign" id="t-flight">—</div>
+      <div class="target-hex" id="t-hex">—</div>
+      <div class="target-grid">
+        <div class="tgrid-item"><span class="tgrid-label">ALTITUDE</span><span class="tgrid-val" id="t-alt">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">GND SPEED</span><span class="tgrid-val" id="t-spd">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">TRACK</span><span class="tgrid-val" id="t-trk">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">VERT RATE</span><span class="tgrid-val" id="t-vs">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">SQUAWK</span><span class="tgrid-val" id="t-sqk">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">CATEGORY</span><span class="tgrid-val" id="t-cat">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">DISTANCE</span><span class="tgrid-val" id="t-dist">—</span></div>
+        <div class="tgrid-item"><span class="tgrid-label">BEARING</span><span class="tgrid-val" id="t-brg">—</span></div>
+      </div>
+      <div class="target-pos" id="t-pos">— , —</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Panel: Station stats ===== -->
+<section class="panel" id="panel-stats" data-panel>
+  <div class="panel-head" data-drag-handle>
+    <span class="panel-bolt"></span>
+    <h2>STATION</h2>
+    <button class="panel-collapse" data-collapse aria-label="Collapse panel">–</button>
+    <span class="panel-bolt"></span>
+  </div>
+  <div class="panel-body">
+    <div class="target-grid">
+      <div class="tgrid-item"><span class="tgrid-label">MAX ALT SEEN</span><span class="tgrid-val" id="s-maxalt">—</span></div>
+      <div class="tgrid-item"><span class="tgrid-label">MAX RANGE SEEN</span><span class="tgrid-val" id="s-maxrange">—</span></div>
+      <div class="tgrid-item"><span class="tgrid-label">TOTAL SEEN</span><span class="tgrid-val" id="s-total">0</span></div>
+      <div class="tgrid-item"><span class="tgrid-label">POLL</span><span class="tgrid-val" id="s-poll">—</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Config modal ===== -->
+<div class="modal-overlay" id="config-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="config-title">
+    <div class="modal-head">
+      <h2 id="config-title">STATION CONFIG</h2>
+      <button class="icon-btn" id="btn-config-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form id="config-form" class="modal-body">
+      <label class="field">
+        <span>dump1090 / readsb JSON URL</span>
+        <input type="text" id="cfg-url" placeholder="http://localhost:8080/data/aircraft.json" autocomplete="off">
+        <small>Default dump1090-fa/readsb path. Classic dump1090 on Windows is usually the same port 8080.</small>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Receiver latitude</span>
+          <input type="number" step="0.000001" id="cfg-lat" placeholder="e.g. 40.7128">
+        </label>
+        <label class="field">
+          <span>Receiver longitude</span>
+          <input type="number" step="0.000001" id="cfg-lon" placeholder="e.g. -74.0060">
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Receiver elevation (ft)</span>
+          <input type="number" step="1" id="cfg-alt" placeholder="0">
+        </label>
+        <label class="field">
+          <span>Poll interval (ms)</span>
+          <input type="number" step="100" id="cfg-poll" placeholder="1000">
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Range rings (nm)</span>
+          <input type="text" id="cfg-rings" placeholder="25,50,100,150">
+        </label>
+        <label class="field">
+          <span>Altitude exaggeration</span>
+          <input type="number" step="1" id="cfg-exag" placeholder="10">
+        </label>
+      </div>
+      <label class="field-checkbox">
+        <input type="checkbox" id="cfg-trails" checked>
+        <span>Show track trails</span>
+      </label>
+      <div class="form-error" id="config-error" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="btn-config-locate">USE BROWSER LOCATION</button>
+        <button type="submit" class="btn-primary">SAVE &amp; CONNECT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

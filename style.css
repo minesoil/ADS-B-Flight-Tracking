@@ -1,0 +1,420 @@
+/* =========================================================================
+   ADS-B RADAR — design tokens
+   Palette references cockpit MFD amber + phosphor scope, not generic
+   AI defaults. Two accents (amber / ice) instead of one neon color.
+   ========================================================================= */
+:root{
+  --void:        #0a0e16;
+  --void-2:      #0d131c;
+  --steel:       #131a23;
+  --steel-2:     #1a2330;
+  --steel-line:  #2a3644;
+  --amber:       #ffb020;
+  --amber-dim:   #6b4a18;
+  --amber-glow:  rgba(255, 176, 32, 0.35);
+  --ice:         #5fd0e8;
+  --ice-dim:     #2c5866;
+  --alert:       #ff4433;
+  --mist:        #cfd8e3;
+  --mist-dim:    #7f8da0;
+
+  --font-display: 'Big Shoulders Display', sans-serif;
+  --font-mono:    'IBM Plex Mono', ui-monospace, monospace;
+  --font-body:    'IBM Plex Sans', sans-serif;
+
+  --panel-radius: 3px;
+  --topbar-h: 44px;
+  --statusbar-h: 30px;
+}
+
+*{ box-sizing: border-box; }
+html, body{
+  margin: 0; padding: 0;
+  width: 100%; height: 100%;
+  background: var(--void);
+  color: var(--mist);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+::selection{ background: var(--amber); color: var(--void); }
+
+/* focus visibility (accessibility floor) */
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* =========================================================================
+   Scope mount + atmosphere overlays
+   ========================================================================= */
+#scope-mount{
+  position: fixed; inset: 0;
+  z-index: 0;
+}
+
+.vignette{
+  position: fixed; inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(4,6,10,0.75) 100%);
+}
+
+.scanlines{
+  position: fixed; inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.035;
+  background: repeating-linear-gradient(
+    to bottom,
+    #fff 0px, #fff 1px,
+    transparent 1px, transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* =========================================================================
+   Top bar
+   ========================================================================= */
+.topbar{
+  position: fixed; top: 0; left: 0; right: 0;
+  height: var(--topbar-h);
+  z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+  background: linear-gradient(to bottom, rgba(10,14,22,0.92), rgba(10,14,22,0.55));
+  border-bottom: 1px solid var(--steel-line);
+  backdrop-filter: blur(6px);
+}
+.topbar-left{ display: flex; align-items: baseline; gap: 8px; }
+.brand-mark{
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  color: var(--amber);
+}
+.brand-sep{ color: var(--steel-line); font-size: 14px; }
+.station-id{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--mist-dim);
+  text-transform: uppercase;
+}
+.topbar-right{ display: flex; gap: 6px; }
+
+.icon-btn{
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent;
+  border: 1px solid var(--steel-line);
+  border-radius: var(--panel-radius);
+  color: var(--mist-dim);
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.icon-btn:hover{ color: var(--amber); border-color: var(--amber-dim); background: rgba(255,176,32,0.06); }
+
+/* =========================================================================
+   Status bar
+   ========================================================================= */
+.statusbar{
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: var(--statusbar-h);
+  z-index: 20;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 16px;
+  background: linear-gradient(to top, rgba(10,14,22,0.92), rgba(10,14,22,0.55));
+  border-top: 1px solid var(--steel-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--mist-dim);
+  backdrop-filter: blur(6px);
+}
+.status-sep{ color: var(--steel-line); }
+.status-item{ display: flex; align-items: center; gap: 6px; }
+.status-key{ color: var(--mist-dim); }
+.status-val{ color: var(--mist); }
+.status-dot{
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 6px var(--alert);
+}
+.status-dot.live{
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber-glow);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot{
+  0%, 100%{ opacity: 1; } 50%{ opacity: 0.35; }
+}
+
+/* =========================================================================
+   Draggable panels — instrument bezel styling
+   ========================================================================= */
+.panel{
+  position: absolute;
+  z-index: 15;
+  width: 260px;
+  background: linear-gradient(180deg, rgba(19,26,35,0.86), rgba(13,19,28,0.86));
+  border: 1px solid var(--steel-line);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.03);
+  backdrop-filter: blur(8px);
+  display: flex; flex-direction: column;
+  max-height: calc(100vh - var(--topbar-h) - var(--statusbar-h) - 24px);
+}
+
+#panel-list{ top: calc(var(--topbar-h) + 14px); left: 14px; }
+#panel-target{ top: calc(var(--topbar-h) + 14px); right: 14px; width: 250px; }
+#panel-stats{ bottom: calc(var(--statusbar-h) + 14px); right: 14px; width: 250px; }
+
+.panel-head{
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--steel-line);
+  cursor: grab;
+  user-select: none;
+  background: linear-gradient(180deg, rgba(255,176,32,0.05), transparent);
+}
+.panel-head:active{ cursor: grabbing; }
+.panel-head h2{
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+  display: flex; align-items: baseline; gap: 6px;
+}
+.panel-count{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--mist-dim);
+  font-weight: 400;
+}
+.panel-bolt{
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--steel-line);
+  flex-shrink: 0;
+}
+.panel-collapse{
+  width: 18px; height: 18px;
+  border: 1px solid var(--steel-line);
+  background: transparent;
+  color: var(--mist-dim);
+  border-radius: 2px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.panel-collapse:hover{ color: var(--amber); border-color: var(--amber-dim); }
+
+.panel-body{
+  padding: 10px 12px 14px;
+  overflow-y: auto;
+}
+.panel.collapsed .panel-body{ display: none; }
+.panel.dragging{ box-shadow: 0 16px 40px rgba(0,0,0,0.6), 0 0 0 1px var(--amber-dim); }
+
+/* Aircraft list */
+.panel-body--list{ padding: 0 0 8px; }
+.list-head-row{
+  display: grid; grid-template-columns: 1.3fr 0.9fr 0.7fr 0.8fr;
+  padding: 6px 12px 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--mist-dim);
+  border-bottom: 1px solid var(--steel-line);
+}
+.aircraft-list{ max-height: 260px; overflow-y: auto; }
+.aircraft-row{
+  display: grid; grid-template-columns: 1.3fr 0.9fr 0.7fr 0.8fr;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--mist);
+  cursor: pointer;
+  border-bottom: 1px solid rgba(42,54,68,0.4);
+  transition: background .1s ease;
+}
+.aircraft-row:hover{ background: rgba(255,176,32,0.06); }
+.aircraft-row.selected{ background: rgba(255,176,32,0.12); color: var(--amber); }
+.aircraft-row.emergency{ color: var(--alert); }
+.aircraft-list-empty{
+  padding: 16px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--mist-dim);
+  text-align: center;
+}
+
+/* Target / stats detail grid */
+.target-empty{
+  padding: 20px 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--mist-dim);
+  text-align: center;
+}
+.target-callsign{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+}
+.target-hex{
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--mist-dim);
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.target-grid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-top: 4px;
+}
+.tgrid-item{ display: flex; flex-direction: column; gap: 2px; }
+.tgrid-label{
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--mist-dim);
+}
+.tgrid-val{
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--mist);
+}
+.target-pos{
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--steel-line);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ice);
+  letter-spacing: 0.03em;
+}
+
+/* =========================================================================
+   Config modal
+   ========================================================================= */
+.modal-overlay{
+  position: fixed; inset: 0;
+  z-index: 50;
+  background: rgba(5,7,11,0.7);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal{
+  width: min(440px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, var(--steel-2), var(--steel));
+  border: 1px solid var(--steel-line);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.modal-head{
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--steel-line);
+}
+.modal-head h2{
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+.modal-body{ padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.field{ display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.field > span{
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--mist-dim);
+  text-transform: uppercase;
+}
+.field input[type="text"], .field input[type="number"]{
+  background: var(--void-2);
+  border: 1px solid var(--steel-line);
+  border-radius: 2px;
+  padding: 8px 9px;
+  color: var(--mist);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.field input:focus{ border-color: var(--amber-dim); }
+.field small{ color: var(--mist-dim); font-size: 10px; line-height: 1.4; }
+.field-row{ display: flex; gap: 12px; }
+.field-checkbox{
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--mist);
+}
+.form-error{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--alert);
+  border: 1px solid rgba(255,68,51,0.35);
+  background: rgba(255,68,51,0.08);
+  padding: 8px 10px;
+  border-radius: 2px;
+}
+.modal-actions{
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-top: 4px;
+}
+.btn-primary, .btn-ghost{
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  padding: 9px 14px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.btn-primary{
+  background: var(--amber);
+  border: 1px solid var(--amber);
+  color: #1a1206;
+  font-weight: 600;
+}
+.btn-primary:hover{ background: #ffc04d; }
+.btn-ghost{
+  background: transparent;
+  border: 1px solid var(--steel-line);
+  color: var(--mist-dim);
+}
+.btn-ghost:hover{ color: var(--ice); border-color: var(--ice-dim); }
+
+/* =========================================================================
+   Responsive
+   ========================================================================= */
+@media (max-width: 860px){
+  .panel{ width: 210px; }
+  #panel-list, #panel-target, #panel-stats{ position: absolute; }
+}
+@media (max-width: 640px){
+  .panel{ width: min(88vw, 260px); }
+  .station-id{ display: none; }
+}
+
+/* scrollbars */
+.panel-body::-webkit-scrollbar, .aircraft-list::-webkit-scrollbar, .modal::-webkit-scrollbar{ width: 6px; }
+.panel-body::-webkit-scrollbar-thumb, .aircraft-list::-webkit-scrollbar-thumb, .modal::-webkit-scrollbar-thumb{
+  background: var(--steel-line); border-radius: 3px;
+}
